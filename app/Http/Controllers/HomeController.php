@@ -11,6 +11,7 @@ use App\Models\Listing;
 use App\Models\BlogPost;
 use App\Models\NewsArticle;
 use App\Models\Location;
+use App\Models\PageView;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -21,6 +22,11 @@ class HomeController extends Controller
         $now      = Carbon::now();
         $city     = $request->get('city');
         $province = $request->get('province');
+
+        PageView::recordPage('home', $request);
+
+        // All-time total site visits, shown at the bottom of the homepage.
+        $totalVisitors = PageView::count();
 
         // ── Blog ──────────────────────────────────────────────────────
         $blogPosts = BlogPost::where('status', 'published')
@@ -256,7 +262,8 @@ class HomeController extends Controller
             'roommatesCatId',
             'autosCategoryId',
             'diningCategoryId',
-            'travelAgentCatId'
+            'travelAgentCatId',
+            'totalVisitors'
         ));
     }
 }

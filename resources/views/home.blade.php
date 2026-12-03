@@ -858,6 +858,13 @@ $heroLocLabel = request('city') ?: request('province');
 </div>{{-- /home-sidebar --}}
 </div>{{-- /home-body --}}
 
+<div style="max-width:1200px;margin:0 auto;padding:18px 20px 0;text-align:center">
+  <div style="display:inline-flex;align-items:center;gap:8px;background:var(--surface,#fff);border:1px solid var(--border);border-radius:999px;padding:8px 18px;font-size:13px;color:var(--muted)">
+    <i class="fa-solid fa-eye" style="color:var(--primary)"></i>
+    <span><strong style="color:var(--text);font-weight:700">{{ number_format($totalVisitors) }}</strong> visitors and counting</span>
+  </div>
+</div>
+
 @endsection
 
 @push('modals')
