@@ -76,6 +76,15 @@ return [
         'key' => env('NEWSDATA_API_KEY'),
     ],
 
+    'adzuna' => [
+        'app_id' => env('ADZUNA_APP_ID'),
+        'app_key' => env('ADZUNA_APP_KEY'),
+    ],
+
+    'ticketmaster' => [
+        'key' => env('TICKETMASTER_API_KEY'),
+    ],
+
     'vapid' => [
         'public_key'  => env('VAPID_PUBLIC_KEY'),
         'private_key' => env('VAPID_PRIVATE_KEY'),

@@ -19,6 +19,7 @@ class Job extends Model
         'description', 'requirements', 'location', 'city', 'province',
         'job_type', 'work_mode', 'salary', 'experience', 'tags',
         'apply_email', 'apply_url', 'is_featured', 'status', 'fb_post_id', 'seo_title', 'seo_description', 'expires_at', 'views',
+        'external_source', 'external_id',
     ];
 
     protected $casts = [

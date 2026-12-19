@@ -17,7 +17,7 @@ class Event extends Model
         'start_date', 'end_date', 'venue', 'city', 'province', 'postal_code',
         'price', 'organizer', 'organizer_phone', 'organizer_email',
         'website', 'tags', 'is_featured', 'status', 'fb_post_id', 'seo_title', 'seo_description', 'views', 'chat_enabled',
-        'expires_at', 'inactive_at',
+        'expires_at', 'inactive_at', 'external_source', 'external_id',
     ];
 
     protected $casts = [
