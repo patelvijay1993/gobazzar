@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Event;
 use App\Models\Location;
+use App\Models\Setting;
 use App\Services\TicketmasterService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
@@ -12,7 +13,7 @@ use Illuminate\Support\Str;
 class FetchEvents extends Command
 {
     protected $signature   = 'events:fetch';
-    protected $description = 'Fetch upcoming public events from Ticketmaster for active cities and store new ones (skips duplicates)';
+    protected $description = 'Fetch upcoming public events from Ticketmaster for active cities and store new ones (skips duplicates). Runs hourly but self-throttles to the interval set in Site Settings → Data Sync.';
 
     private const EVENTS_CATEGORY_ID = 585; // "Events & Tickets" top-level category
     private const CITIES_PER_RUN     = 10;  // cap per run to stay within Ticketmaster's free-tier rate limits
@@ -22,6 +23,17 @@ class FetchEvents extends Command
         if (! $ticketmaster->configured()) {
             $this->error('TICKETMASTER_API_KEY is not configured.');
             return self::FAILURE;
+        }
+
+        $intervalHours = (int) Setting::get('events_sync_hours', '6');
+        if ($intervalHours <= 0) {
+            $this->info('Events sync is disabled in Site Settings.');
+            return self::SUCCESS;
+        }
+
+        $lastRun = Setting::get('events_sync_last_run_at');
+        if ($lastRun && Carbon::parse($lastRun)->addHours($intervalHours)->isFuture()) {
+            return self::SUCCESS; // not due yet — stay quiet, this check runs hourly
         }
 
         $cities = Location::where('is_active', true)
@@ -81,6 +93,8 @@ class FetchEvents extends Command
                 $this->info("[{$location->city}] {$created} new, {$skipped} duplicate(s) skipped.");
             }
         }
+
+        Setting::set('events_sync_last_run_at', now()->toDateTimeString());
 
         $this->info("Events fetch complete: {$totalCreated} new, {$totalSkipped} duplicate(s) skipped.");
         return self::SUCCESS;

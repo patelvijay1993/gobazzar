@@ -4,14 +4,16 @@ namespace App\Console\Commands;
 
 use App\Models\Job;
 use App\Models\Location;
+use App\Models\Setting;
 use App\Services\AdzunaService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class FetchJobs extends Command
 {
     protected $signature   = 'jobs:fetch';
-    protected $description = 'Fetch job listings from Adzuna for active cities and store new postings (skips duplicates)';
+    protected $description = 'Fetch job listings from Adzuna for active cities and store new postings (skips duplicates). Runs hourly but self-throttles to the interval set in Site Settings → Data Sync.';
 
     private const JOBS_CATEGORY_ID = 496; // "Jobs" top-level category
     private const CITIES_PER_RUN   = 10;  // cap per run to stay within Adzuna's free-tier rate limits
@@ -21,6 +23,17 @@ class FetchJobs extends Command
         if (! $adzuna->configured()) {
             $this->error('ADZUNA_APP_ID / ADZUNA_APP_KEY are not configured.');
             return self::FAILURE;
+        }
+
+        $intervalHours = (int) Setting::get('jobs_sync_hours', '6');
+        if ($intervalHours <= 0) {
+            $this->info('Jobs sync is disabled in Site Settings.');
+            return self::SUCCESS;
+        }
+
+        $lastRun = Setting::get('jobs_sync_last_run_at');
+        if ($lastRun && Carbon::parse($lastRun)->addHours($intervalHours)->isFuture()) {
+            return self::SUCCESS; // not due yet — stay quiet, this check runs hourly
         }
 
         $cities = Location::where('is_active', true)
@@ -75,6 +88,8 @@ class FetchJobs extends Command
                 $this->info("[{$location->city}] {$created} new, {$skipped} duplicate(s) skipped.");
             }
         }
+
+        Setting::set('jobs_sync_last_run_at', now()->toDateTimeString());
 
         $this->info("Jobs fetch complete: {$totalCreated} new, {$totalSkipped} duplicate(s) skipped.");
         return self::SUCCESS;

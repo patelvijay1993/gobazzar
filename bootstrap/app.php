@@ -25,9 +25,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Permanently delete news older than 7 days, keeping the table small.
         $schedule->command('news:purge-old')->everySixHours()->withoutOverlapping();
         // Pull job postings from Adzuna and events from Ticketmaster for active cities;
-        // both dedupe via external_source/external_id.
-        $schedule->command('jobs:fetch')->everySixHours()->withoutOverlapping();
-        $schedule->command('events:fetch')->everySixHours()->withoutOverlapping();
+        // both dedupe via external_source/external_id. Ticked hourly, but each command
+        // checks the admin-configured interval (Site Settings → Data Sync) and skips
+        // itself unless enough time has passed — so the interval is changeable from the
+        // admin panel without a deploy or a schedule-cache clear.
+        $schedule->command('jobs:fetch')->hourly()->withoutOverlapping();
+        $schedule->command('events:fetch')->hourly()->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->validateCsrfTokens(except: [

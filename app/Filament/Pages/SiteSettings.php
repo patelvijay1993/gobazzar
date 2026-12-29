@@ -103,6 +103,10 @@ class SiteSettings extends Page implements HasForms
     public string $trial_plan_slug       = '';
     public string $trial_duration_months = '3';
 
+    // Auto data sync (Jobs via Adzuna, Events via Ticketmaster)
+    public string $jobs_sync_hours   = '6';
+    public string $events_sync_hours = '6';
+
     public function mount(): void
     {
         $this->email_verification_required = Setting::bool('email_verification_required', true);
@@ -170,6 +174,10 @@ class SiteSettings extends Page implements HasForms
         // Free trial
         $this->trial_plan_slug       = Setting::get('trial_plan_slug', '');
         $this->trial_duration_months = Setting::get('trial_duration_months', '3');
+
+        // Auto data sync
+        $this->jobs_sync_hours   = Setting::get('jobs_sync_hours', '6');
+        $this->events_sync_hours = Setting::get('events_sync_hours', '6');
     }
 
     private function readEnvValue(string $key): string
@@ -427,6 +435,38 @@ class SiteSettings extends Page implements HasForms
                                 ->minValue(1)
                                 ->maxValue(120)
                                 ->helperText('How many months the free trial lasts.'),
+                        ]),
+                    ]),
+
+                Section::make('Data Sync (Jobs & Events)')
+                    ->description('How often GoBazaar automatically pulls new Job postings (Adzuna) and Events (Ticketmaster) for active cities. Takes effect on the next scheduler tick — no deploy needed.')
+                    ->icon('heroicon-o-arrow-path')
+                    ->collapsible()
+                    ->schema([
+                        Grid::make(2)->schema([
+                            Select::make('jobs_sync_hours')
+                                ->label('Jobs Sync Frequency')
+                                ->options([
+                                    '1'  => 'Every hour',
+                                    '3'  => 'Every 3 hours',
+                                    '6'  => 'Every 6 hours',
+                                    '12' => 'Every 12 hours',
+                                    '24' => 'Once a day',
+                                    '0'  => 'Disabled',
+                                ])
+                                ->helperText('Lower = fresher jobs, but uses more of your Adzuna API quota.'),
+
+                            Select::make('events_sync_hours')
+                                ->label('Events Sync Frequency')
+                                ->options([
+                                    '1'  => 'Every hour',
+                                    '3'  => 'Every 3 hours',
+                                    '6'  => 'Every 6 hours',
+                                    '12' => 'Every 12 hours',
+                                    '24' => 'Once a day',
+                                    '0'  => 'Disabled',
+                                ])
+                                ->helperText('Lower = fresher events, but uses more of your Ticketmaster API quota.'),
                         ]),
                     ]),
 
@@ -835,6 +875,10 @@ class SiteSettings extends Page implements HasForms
         // Free trial
         Setting::set('trial_plan_slug',       $this->trial_plan_slug ?? '');
         Setting::set('trial_duration_months', (string) ($this->trial_duration_months ?: '3'));
+
+        // Auto data sync
+        Setting::set('jobs_sync_hours',   (string) ($this->jobs_sync_hours ?: '6'));
+        Setting::set('events_sync_hours', (string) ($this->events_sync_hours ?: '6'));
 
         // Update .env file for AI keys
         $this->updateEnv([
